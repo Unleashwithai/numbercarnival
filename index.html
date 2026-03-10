@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🎪 Number Carnival!</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap');
+
+  :root {
+    --red:    #FF3B5C;
+    --yellow: #FFD93D;
+    --blue:   #4FC3F7;
+    --green:  #69F0AE;
+    --purple: #CE93D8;
+    --orange: #FFAB40;
+    --bg:     #1a0533;
+    --panel:  #2d0a52;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ── Stars background ── */
+  #stars {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  }
+  .star {
+    position: absolute; border-radius: 50%;
+    background: #fff; animation: twinkle 2s infinite alternate;
+  }
+  @keyframes twinkle { from { opacity:.2; transform:scale(1); } to { opacity:1; transform:scale(1.4); } }
+
+  /* ── Lights strip top ── */
+  #lights {
+    position: fixed; top: 0; left: 0; right: 0; height: 28px;
+    display: flex; align-items: center; justify-content: space-around;
+    z-index: 10; background: #0d0020;
+  }
+  .bulb {
+    width: 18px; height: 22px; border-radius: 50% 50% 40% 40%;
+    animation: glow 1.2s infinite alternate;
+    box-shadow: 0 0 12px currentColor;
+  }
+  @keyframes glow { from { opacity:.5; } to { opacity:1; } }
+
+  /* ── Header ── */
+  #header {
+    position: relative; z-index: 5;
+    text-align: center; padding: 38px 20px 12px;
+  }
+  #header h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2.2rem, 8vw, 4rem);
+    color: var(--yellow);
+    text-shadow: 4px 4px 0 #b8860b, 0 0 30px rgba(255,217,61,.5);
+    letter-spacing: 2px;
+  }
+  #header p {
+    font-size: clamp(1rem, 3vw, 1.4rem);
+    color: #e0b3ff; margin-top: 4px; font-weight: 700;
+  }
+
+  /* ── Score & lives ── */
+  #hud {
+    position: relative; z-index: 5;
+    display: flex; justify-content: center; gap: 30px;
+    padding: 8px 20px; flex-wrap: wrap;
+  }
+  .hud-box {
+    background: var(--panel);
+    border: 3px solid var(--purple);
+    border-radius: 18px; padding: 8px 22px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.3rem; color: #fff;
+    box-shadow: 0 0 18px rgba(206,147,216,.4);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .hud-box span.val { color: var(--yellow); font-size: 1.6rem; }
+
+  /* ── Task banner ── */
+  #task {
+    position: relative; z-index: 5;
+    text-align: center; padding: 16px 20px;
+  }
+  #task-inner {
+    display: inline-block;
+    background: linear-gradient(135deg, #ff3b5c, #ff7043);
+    border-radius: 24px; padding: 14px 36px;
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.4rem, 5vw, 2.2rem);
+    color: #fff;
+    box-shadow: 0 6px 0 #991f35, 0 0 40px rgba(255,59,92,.4);
+    animation: pulse-banner 2s ease-in-out infinite;
+    cursor: pointer; user-select: none;
+  }
+  @keyframes pulse-banner {
+    0%,100% { transform: scale(1); }
+    50%      { transform: scale(1.03); }
+  }
+  #task-inner:hover { transform: scale(1.06); }
+
+  /* ── Balloon grid ── */
+  #arena {
+    position: relative; z-index: 5;
+    display: flex; flex-wrap: wrap;
+    justify-content: center; gap: 24px;
+    padding: 20px 20px 40px; max-width: 860px; margin: 0 auto;
+  }
+
+  /* ── Balloon ── */
+  .balloon-wrap {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center;
+    cursor: pointer;
+    animation: float 3s ease-in-out infinite;
+  }
+  .balloon-wrap:nth-child(even)  { animation-duration: 3.6s; }
+  .balloon-wrap:nth-child(3n)    { animation-duration: 2.8s; }
+  @keyframes float {
+    0%,100% { transform: translateY(0);   }
+    50%      { transform: translateY(-14px); }
+  }
+
+  .balloon {
+    width: clamp(80px, 14vw, 115px);
+    height: clamp(96px, 17vw, 138px);
+    border-radius: 50% 50% 50% 50% / 55% 55% 45% 45%;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    transition: transform .15s;
+    box-shadow: inset -10px -10px 20px rgba(0,0,0,.25), 0 8px 24px rgba(0,0,0,.35);
+  }
+  .balloon::after {
+    content: '';
+    position: absolute; top: 18%; left: 22%;
+    width: 22%; height: 30%;
+    background: rgba(255,255,255,.35);
+    border-radius: 50%;
+    transform: rotate(-30deg);
+  }
+  .balloon-bottom {
+    width: 0; height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    margin-top: -2px;
+  }
+  .balloon-string {
+    width: 2px; height: 55px;
+    background: rgba(255,255,255,.4);
+    margin-top: 0;
+  }
+  .balloon-num {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.6rem, 4.5vw, 2.6rem);
+    color: #fff;
+    text-shadow: 2px 2px 0 rgba(0,0,0,.3);
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .balloon-wrap:hover .balloon { transform: scale(1.12); }
+  .balloon-wrap:active .balloon { transform: scale(.92); }
+
+  /* ── Burst animation ── */
+  .balloon-wrap.burst .balloon { animation: pop .35s ease-in forwards; }
+  @keyframes pop {
+    0%   { transform: scale(1); opacity: 1; }
+    40%  { transform: scale(1.4); opacity: .8; }
+    100% { transform: scale(0); opacity: 0; }
+  }
+  .balloon-wrap.wrong .balloon { animation: shake .4s ease both; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%     { transform: translateX(-12px) rotate(-5deg); }
+    40%     { transform: translateX(12px) rotate(5deg); }
+    60%     { transform: translateX(-8px); }
+    80%     { transform: translateX(8px); }
+  }
+
+  /* ── Confetti ── */
+  .confetti-piece {
+    position: fixed; top: -20px; border-radius: 3px;
+    pointer-events: none; z-index: 999;
+    animation: fall linear forwards;
+  }
+  @keyframes fall {
+    0%   { transform: translateY(0) rotate(0deg) scale(1); opacity:1; }
+    80%  { opacity: 1; }
+    100% { transform: translateY(110vh) rotate(720deg) scale(.5); opacity:0; }
+  }
+
+  /* ── Overlay ── */
+  #overlay {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(10,0,25,.85);
+    align-items: center; justify-content: center;
+    flex-direction: column; gap: 20px; text-align: center;
+    padding: 30px;
+  }
+  #overlay.show { display: flex; }
+  #overlay h2 {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2rem, 8vw, 3.5rem);
+    color: var(--yellow);
+    text-shadow: 3px 3px 0 #b8860b;
+    animation: bounce-in .5s cubic-bezier(.36,.07,.19,.97) both;
+  }
+  @keyframes bounce-in {
+    0%   { transform: scale(0) rotate(-10deg); }
+    60%  { transform: scale(1.15) rotate(3deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  #overlay p { color: #e0b3ff; font-size: 1.4rem; font-weight: 700; }
+  #overlay .big-num {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(4rem, 15vw, 8rem);
+    color: #fff;
+    text-shadow: 0 0 40px var(--yellow), 4px 4px 0 var(--orange);
+    animation: spin-in .6s ease both;
+  }
+  @keyframes spin-in { from { transform: rotate(-30deg) scale(0); } to { transform: none; } }
+
+  #play-btn {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.8rem; color: #fff;
+    background: linear-gradient(135deg, var(--green), #00c853);
+    border: none; border-radius: 50px; padding: 16px 50px;
+    cursor: pointer; box-shadow: 0 6px 0 #007c2e;
+    transition: transform .1s;
+    margin-top: 10px;
+  }
+  #play-btn:hover  { transform: scale(1.06); }
+  #play-btn:active { transform: scale(.95) translateY(4px); box-shadow: 0 2px 0 #007c2e; }
+
+  /* ── Level badge ── */
+  #level-badge {
+    position: fixed; top: 36px; right: 16px; z-index: 20;
+    background: var(--orange); color: #fff;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.1rem; border-radius: 14px; padding: 6px 16px;
+    box-shadow: 0 4px 0 #c07000;
+  }
+
+  /* ── Responsive ── */
+  @media(max-width:480px) {
+    #arena { gap: 16px; }
+    .balloon-string { height: 38px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+<div id="lights"></div>
+<div id="level-badge">⭐ Level <span id="lv">1</span></div>
+
+<div id="header">
+  <h1>🎪 Number Carnival!</h1>
+  <p>Pop the right balloon!</p>
+</div>
+
+<div id="hud">
+  <div class="hud-box">🏆 Score <span class="val" id="score-val">0</span></div>
+  <div class="hud-box">❤️ Lives <span class="val" id="lives-val">3</span></div>
+</div>
+
+<div id="task">
+  <div id="task-inner" onclick="speak(currentPrompt)">🔊 Loading…</div>
+</div>
+
+<div id="arena"></div>
+
+<!-- Win/Lose Overlay -->
+<div id="overlay">
+  <div class="big-num" id="overlay-num"></div>
+  <h2 id="overlay-title"></h2>
+  <p id="overlay-msg"></p>
+  <button id="play-btn" onclick="nextRound()">🎈 Keep Playing!</button>
+</div>
+
+<script>
+const TTS_PROXY = '/api/tts';
+
+// ─── State ───────────────────────────────────────────
+let score = 0, lives = 3, level = 1;
+let targetNum = 0, currentPrompt = '';
+let roundActive = false;
+let usedNumbers = [];
+
+// Number words for voice
+const WORDS = [
+  'zero','one','two','three','four','five','six','seven','eight','nine','ten',
+  'eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen',
+  'eighteen','nineteen','twenty'
+];
+
+const PROMPTS_FN = (n) => {
+  const word = WORDS[n];
+  const templates = [
+    `Pop the balloon with number ${word}!`,
+    `Can you find number ${n}?`,
+    `Where is the number ${word}? Pop it!`,
+    `Show me ${word}! Pop that balloon!`,
+    `Find ${word} and pop the balloon!`,
+  ];
+  return templates[Math.floor(Math.random() * templates.length)];
+};
+
+const COLORS = [
+  { bg:'#FF3B5C', tri:'#cc1f3c' },
+  { bg:'#FFD93D', tri:'#c9a000' },
+  { bg:'#4FC3F7', tri:'#0288d1' },
+  { bg:'#69F0AE', tri:'#00c853' },
+  { bg:'#CE93D8', tri:'#8e24aa' },
+  { bg:'#FFAB40', tri:'#e65100' },
+  { bg:'#F48FB1', tri:'#c2185b' },
+  { bg:'#80DEEA', tri:'#00838f' },
+];
+
+// ─── Stars ───────────────────────────────────────────
+function makeStars() {
+  const c = document.getElementById('stars');
+  for (let i=0;i<80;i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const sz = Math.random()*3+1;
+    s.style.cssText = `width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;animation-delay:${Math.random()*2}s;animation-duration:${1.5+Math.random()*2}s`;
+    c.appendChild(s);
+  }
+}
+
+// ─── Lights ───────────────────────────────────────────
+function makeLights() {
+  const row = document.getElementById('lights');
+  const cols = ['#FF3B5C','#FFD93D','#4FC3F7','#69F0AE','#CE93D8','#FFAB40'];
+  for (let i=0;i<38;i++) {
+    const b = document.createElement('div');
+    b.className = 'bulb';
+    const c = cols[i % cols.length];
+    b.style.cssText = `background:${c};color:${c};animation-delay:${(i*0.12)%1.2}s`;
+    row.appendChild(b);
+  }
+}
+
+// ─── Audio ────────────────────────────────────────────
+const audioCache = {};
+async function speak(text) {
+  if (!text) return;
+  if (audioCache[text]) { audioCache[text].cloneNode().play(); return; }
+  try {
+    const resp = await fetch(TTS_PROXY, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ text })
+    });
+    if (!resp.ok) return;
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    audioCache[text] = audio;
+    audio.play();
+  } catch(e) { console.warn('TTS error:', e); }
+}
+
+// ─── Round setup ─────────────────────────────────────
+function balloonCount() {
+  // More balloons as level increases, capped at 9
+  return Math.min(4 + level, 9);
+}
+
+function pickNumbers(count) {
+  const maxN = Math.min(10 + (level-1)*2, 20); // unlocks more numbers per level
+  const pool = [];
+  for (let i=0;i<=maxN;i++) pool.push(i);
+  // shuffle pool
+  for (let i=pool.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [pool[i],pool[j]]=[pool[j],pool[i]];
+  }
+  return pool.slice(0, count);
+}
+
+function startRound() {
+  roundActive = true;
+  const count = balloonCount();
+  const nums  = pickNumbers(count);
+  targetNum   = nums[Math.floor(Math.random()*nums.length)];
+  currentPrompt = PROMPTS_FN(targetNum);
+
+  // Update UI
+  document.getElementById('task-inner').textContent = '🔊 ' + currentPrompt;
+  document.getElementById('score-val').textContent = score;
+  document.getElementById('lives-val').textContent = '❤️'.repeat(lives);
+  document.getElementById('lv').textContent = level;
+
+  // Build balloons
+  const arena = document.getElementById('arena');
+  arena.innerHTML = '';
+  nums.forEach((n, i) => {
+    const col = COLORS[i % COLORS.length];
+    const wrap = document.createElement('div');
+    wrap.className = 'balloon-wrap';
+    wrap.style.animationDelay = (i*0.15)+'s';
+    wrap.innerHTML = `
+      <div class="balloon" style="background:${col.bg}">
+        <span class="balloon-num">${n}</span>
+      </div>
+      <div class="balloon-bottom" style="border-top:18px solid ${col.tri}"></div>
+      <div class="balloon-string"></div>`;
+    wrap.addEventListener('click', () => onPop(wrap, n));
+    arena.appendChild(wrap);
+  });
+
+  // Speak after short delay
+  setTimeout(() => speak(currentPrompt), 400);
+}
+
+// ─── Pop logic ───────────────────────────────────────
+function onPop(wrap, num) {
+  if (!roundActive) return;
+  if (num === targetNum) {
+    roundActive = false;
+    wrap.classList.add('burst');
+    score += 10 + (level * 5);
+    confettiBurst();
+    speak(`Amazing! That's ${WORDS[num]}!`);
+    setTimeout(() => showWin(num), 500);
+  } else {
+    lives--;
+    wrap.classList.add('wrong');
+    speak(`Oops! Try again!`);
+    document.getElementById('lives-val').textContent = lives > 0 ? '❤️'.repeat(lives) : '💔';
+    setTimeout(() => wrap.classList.remove('wrong'), 500);
+    if (lives <= 0) {
+      roundActive = false;
+      setTimeout(() => showLose(), 600);
+    }
+  }
+}
+
+// ─── Overlays ────────────────────────────────────────
+function showWin(n) {
+  document.getElementById('overlay-num').textContent = n;
+  document.getElementById('overlay-title').textContent = '🎉 You got it!';
+  document.getElementById('overlay-msg').textContent = `That was ${WORDS[n]}! Score: ${score}`;
+  document.getElementById('play-btn').textContent = '🎈 Next Balloon!';
+  document.getElementById('overlay').classList.add('show');
+  level++;
+  if (level % 3 === 0) speak(`Wow, you are amazing! Level ${level}!`);
+}
+
+function showLose() {
+  document.getElementById('overlay-num').textContent = targetNum;
+  document.getElementById('overlay-title').textContent = '💫 Almost!';
+  document.getElementById('overlay-msg').textContent = `The answer was ${WORDS[targetNum]}! Try again!`;
+  document.getElementById('play-btn').textContent = '🎪 Try Again!';
+  document.getElementById('overlay').classList.add('show');
+  lives = 3; score = 0; level = 1;
+  speak(`The answer was ${WORDS[targetNum]}! You can do it!`);
+}
+
+function nextRound() {
+  document.getElementById('overlay').classList.remove('show');
+  startRound();
+}
+
+// ─── Confetti ────────────────────────────────────────
+function confettiBurst() {
+  const cols = ['#FF3B5C','#FFD93D','#4FC3F7','#69F0AE','#CE93D8','#FFAB40','#fff'];
+  for (let i=0;i<55;i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    const size = 8+Math.random()*10;
+    const col = cols[Math.floor(Math.random()*cols.length)];
+    const xStart = 20+Math.random()*60;
+    const xDrift = (Math.random()-0.5)*40;
+    const dur = 1.5+Math.random()*1.5;
+    p.style.cssText = `
+      left:${xStart}vw;
+      width:${size}px;height:${size*(.5+Math.random())}px;
+      background:${col};
+      transform:rotate(${Math.random()*360}deg);
+      animation-duration:${dur}s;
+      animation-delay:${Math.random()*.4}s;
+      border-radius:${Math.random()>0.5?'50%':'3px'};
+    `;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), (dur+0.5)*1000);
+  }
+}
+
+// ─── Boot ────────────────────────────────────────────
+makeStars();
+makeLights();
+startRound();
+</script>
+</body>
+</html>
